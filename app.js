@@ -1,0 +1,288 @@
+﻿const models = {
+  "3.7": { power: "3.7", id: "MD380L-T3.7GB", rating: "3.7 kW / 5 hp", input: "10.5 A", output: "9 A", capacity: "5.9 kVA" },
+  "5.5": { power: "5.5", id: "MD380L-T5.5GB", rating: "5.5 kW / 7.5 hp", input: "14.6 A", output: "13 A", capacity: "8.9 kVA" }
+};
+const selectors = [...document.querySelectorAll("[data-select]")];
+const displayFields = [...document.querySelectorAll("[data-model-value]")];
+const quotePower = document.querySelector("#quote-power");
+const form = document.querySelector("#quote-form");
+const quoteStatus = document.querySelector("#quote-status");
+const menu = document.querySelector(".menu-button");
+const nav = document.querySelector("#nav");
+let selected = models["3.7"];
+let heroStudio, insideStudio;
+
+function selectPower(power) {
+  selected = models[power];
+  for (const field of displayFields) field.textContent = selected[field.dataset.modelValue];
+  for (const button of selectors) {
+    if (button instanceof HTMLButtonElement) button.setAttribute("aria-pressed", String(button.dataset.select === power));
+  }
+  quotePower.value = power;
+  quoteStatus.textContent = "";
+  heroStudio?.setPower(power);
+  insideStudio?.setPower(power);
+  queueFrame();
+}
+for (const selector of selectors) selector.addEventListener("click", () => selectPower(selector.dataset.select));
+quotePower.addEventListener("change", () => selectPower(quotePower.value));
+
+function closeMenu() {
+  menu.setAttribute("aria-expanded", "false");
+  nav.classList.remove("open");
+}
+menu.addEventListener("click", () => {
+  if (nav.classList.contains("open")) {
+    closeMenu();
+  } else {
+    menu.setAttribute("aria-expanded", "true");
+    nav.classList.add("open");
+  }
+});
+nav.addEventListener("click", event => {
+  if (event.target.closest("a")) closeMenu();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && nav.classList.contains("open")) {
+    closeMenu();
+    menu.focus();
+  }
+});
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  const fields = new FormData(form);
+  const model = models[fields.get("power")];
+  const details = fields.get("details").trim();
+  const text = [
+    "Quote request for SK Elevators",
+    "Product: Inovance " + model.id,
+    "Motor rating: " + model.rating,
+    "Quantity: " + fields.get("quantity"),
+    ...(details ? ["", "Project details:", details] : [])
+  ].join("\n");
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const download = document.createElement("a");
+  download.href = url;
+  download.download = "SK-Elevators-" + model.id + "-quote-request.txt";
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  quoteStatus.textContent = "Quote request prepared for " + model.id + ".";
+});
+document.querySelector("#year").textContent = new Date().getFullYear();
+
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const motionButton = document.querySelector("#motion-control");
+const revealObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    entry.target.classList.add("visible");
+    revealObserver.unobserve(entry.target);
+  }
+}, { threshold: .12 });
+for (const item of document.querySelectorAll(".reveal")) revealObserver.observe(item);
+
+const hero = document.querySelector(".hero");
+const inside = document.querySelector(".inside");
+const sticky = document.querySelector(".inside-sticky");
+const heroCanvas = document.querySelector("#hero-model");
+const insideCanvas = document.querySelector("#inside-model");
+const partButtons = [...document.querySelectorAll("[data-part]")];
+const partTitle = document.querySelector("#part-title");
+const partDescription = document.querySelector("#part-description");
+const progressBar = document.querySelector(".progress i");
+let paused = reduced.matches;
+let heroVisible = true;
+let insideVisible = false;
+let manualPart = null;
+let lastPart = -1;
+let spread = 0;
+let frame = 0;
+let lastTime = 0;
+let motionTime = 0;
+let offsetYaw = 0;
+let offsetPitch = 0;
+let pointer = null;
+let hasRotated = false;
+
+const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+const mix = (from, to, amount) => from + (to - from) * amount;
+const smooth = value => {
+  const t = clamp(value);
+  return t * t * (3 - 2 * t);
+};
+const parts = [
+  ["Drive enclosure", "A compact, fan-cooled housing with an integrated operator keypad."],
+  ["Operator keypad", "The front panel provides access to drive parameters and operating status."],
+  ["Cooling assembly", "Vented surfaces and a finned heat sink help move heat away from the drive."]
+];
+
+function updateMotion() {
+  document.documentElement.classList.toggle("motion-paused", paused);
+  document.documentElement.classList.toggle("motion-enabled", !paused);
+  motionButton.setAttribute("aria-pressed", String(paused));
+  motionButton.querySelector("b").textContent = paused ? "Resume motion" : "Pause motion";
+  lastTime = 0;
+  queueFrame();
+}
+motionButton.addEventListener("click", () => {
+  paused = !paused;
+  updateMotion();
+});
+reduced.addEventListener("change", event => {
+  paused = event.matches;
+  updateMotion();
+});
+
+for (const button of partButtons) {
+  button.addEventListener("click", () => {
+    manualPart = { value: Number(button.dataset.part), scroll: window.scrollY };
+    queueFrame();
+  });
+}
+function setPart(index, exploded) {
+  if (setPart.exploded !== exploded) {
+    setPart.exploded = exploded;
+    for (const button of partButtons) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.part) === Number(exploded)));
+    }
+  }
+  if (index === lastPart) return;
+  lastPart = index;
+  [partTitle.textContent, partDescription.textContent] = parts[index];
+}
+
+heroCanvas.addEventListener("pointerdown", event => {
+  if (event.button !== 0 || pointer) return;
+  pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  heroCanvas.setPointerCapture(event.pointerId);
+});
+heroCanvas.addEventListener("pointermove", event => {
+  if (!pointer || event.pointerId !== pointer.id) return;
+  const deltaX = event.clientX - pointer.x;
+  const deltaY = event.clientY - pointer.y;
+  if (deltaX || deltaY) hasRotated = true;
+  offsetYaw += deltaX * .009;
+  offsetPitch = clamp(offsetPitch + deltaY * .006, -.8, .8);
+  pointer.x = event.clientX;
+  pointer.y = event.clientY;
+  queueFrame();
+});
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  heroCanvas.addEventListener(type, event => {
+    if (pointer?.id === event.pointerId) pointer = null;
+  });
+}
+heroCanvas.addEventListener("keydown", event => {
+  const rotation = { ArrowLeft: [.2, 0], ArrowRight: [-.2, 0], ArrowUp: [0, .15], ArrowDown: [0, -.15] };
+  if (event.key === "Home") {
+    offsetYaw = 0;
+    offsetPitch = 0;
+    hasRotated = false;
+  } else if (Object.hasOwn(rotation, event.key)) {
+    hasRotated = true;
+    const [yaw, pitch] = rotation[event.key];
+    offsetYaw += yaw;
+    offsetPitch = clamp(offsetPitch + pitch, -.8, .8);
+  } else {
+    return;
+  }
+  event.preventDefault();
+  queueFrame();
+});
+
+function queueFrame() {
+  if (!frame) frame = requestAnimationFrame(updateFrame);
+}
+
+function updateFrame(now) {
+  frame = 0;
+  const elapsed = lastTime ? Math.min(now - lastTime, 45) : 16;
+  lastTime = now;
+  if (!paused) motionTime += elapsed;
+  const scroll = window.scrollY;
+  const narrow = heroCanvas.clientWidth < 530;
+
+  if (heroVisible && heroStudio) {
+    const scrollProgress = paused ? 0 : clamp((scroll - hero.offsetTop) / (hero.clientHeight * .8));
+    const drift = paused || hasRotated ? 0 : Math.sin(motionTime / 2550) * .19;
+    heroStudio.render({
+      yaw: -.6 + drift + smooth(scrollProgress) * 1.15 + offsetYaw,
+      pitch: -.035 + scrollProgress * .2 + offsetPitch,
+      roll: -.13 + scrollProgress * .15,
+      lift: (paused ? 0 : Math.sin(motionTime / 1200) * .075) - scrollProgress * .34,
+      zoom: (narrow ? Math.min(1.19, heroCanvas.clientWidth / 260) : 1.06) + scrollProgress * .17
+    });
+  }
+
+  const availableTravel = Math.max(1, inside.clientHeight - sticky.clientHeight);
+  const story = paused ? 0 : clamp((scroll - inside.offsetTop) / availableTravel);
+  if (!paused && manualPart && Math.abs(scroll - manualPart.scroll) > 80 && story > 0 && story < 1) manualPart = null;
+  const target = manualPart?.value ?? smooth((story - .13) / .64);
+  spread = paused ? target : mix(spread, target, 1 - Math.exp(-elapsed / 100));
+  if (Math.abs(spread - target) < .002) spread = target;
+  const part = target < .2 ? 0 : story < .57 && !manualPart ? 1 : 2;
+  setPart(part, target >= .5);
+  progressBar.style.transform = "scaleX(" + (paused ? target : story) + ")";
+
+  if (insideVisible && insideStudio) {
+    const smallStage = insideCanvas.clientWidth < 570;
+    insideStudio.render({
+      yaw: mix(-.57, -.95, spread),
+      pitch: mix(.035, .17, spread),
+      roll: mix(-.09, .11, spread),
+      lift: .035 + spread * .1,
+      zoom: mix(smallStage ? 1.00 : 1.04, smallStage ? .58 : .70, spread),
+      spread
+    });
+  }
+  if (!paused && ((heroVisible && heroStudio) || (insideVisible && spread !== target))) queueFrame();
+}
+
+const visibility = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (entry.target === hero) heroVisible = entry.isIntersecting;
+    if (entry.target === inside) insideVisible = entry.isIntersecting;
+  }
+  if (!heroVisible && !insideVisible) lastTime = 0;
+  queueFrame();
+});
+visibility.observe(hero);
+visibility.observe(inside);
+window.addEventListener("scroll", queueFrame, { passive: true });
+updateMotion();
+
+function showPoster(canvas) {
+  canvas.closest(".stage").classList.add("has-poster");
+  canvas.nextElementSibling.hidden = false;
+}
+try {
+  const { createStudio } = await import("./drive.js");
+  for (const canvas of [heroCanvas, insideCanvas]) {
+    try {
+      const studio = createStudio(canvas);
+      studio.setPower(selected.power);
+      if (canvas === heroCanvas) heroStudio = studio;
+      else insideStudio = studio;
+      new ResizeObserver(([entry]) => {
+        studio.resize(entry.contentRect.width, entry.contentRect.height);
+        queueFrame();
+      }).observe(canvas);
+      canvas.addEventListener("webglcontextlost", event => {
+        event.preventDefault();
+        showPoster(canvas);
+      });
+      canvas.addEventListener("webglcontextrestored", () => {
+        canvas.closest(".stage").classList.remove("has-poster");
+        canvas.nextElementSibling.hidden = true;
+        queueFrame();
+      });
+    } catch (error) {
+      console.warn("3D renderer unavailable", error);
+      showPoster(canvas);
+    }
+  }
+} catch (error) {
+  console.warn("3D module unavailable", error);
+  [heroCanvas, insideCanvas].forEach(showPoster);
+}
