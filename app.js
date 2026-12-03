@@ -4,8 +4,6 @@
 };
 const selectors = [...document.querySelectorAll("[data-select]")];
 const displayFields = [...document.querySelectorAll("[data-model-value]")];
-const menu = document.querySelector(".menu-button");
-const nav = document.querySelector("#nav");
 let selected = models["3.7"];
 let heroStudio, insideStudio, contactStudio;
 
@@ -18,28 +16,6 @@ function selectPower(power) {
   queueFrame();
 }
 for (const selector of selectors) selector.addEventListener("click", () => selectPower(selector.dataset.select));
-
-function closeMenu() {
-  menu.setAttribute("aria-expanded", "false");
-  nav.classList.remove("open");
-}
-menu.addEventListener("click", () => {
-  if (nav.classList.contains("open")) {
-    closeMenu();
-  } else {
-    menu.setAttribute("aria-expanded", "true");
-    nav.classList.add("open");
-  }
-});
-nav.addEventListener("click", event => {
-  if (event.target.closest("a")) closeMenu();
-});
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && nav.classList.contains("open")) {
-    closeMenu();
-    menu.focus();
-  }
-});
 
 document.querySelector("#year").textContent = new Date().getFullYear();
 
