@@ -200,26 +200,26 @@ function updateFrame(now) {
   const target = manualPart?.value ?? smooth((story - .13) / .64);
   spread = paused ? target : mix(spread, target, 1 - Math.exp(-elapsed / 100));
   if (Math.abs(spread - target) < .002) spread = target;
+  inside.style.setProperty("--assembly", spread);
   const part = target < .2 ? 0 : story < .57 && !manualPart ? 1 : 2;
   setPart(part, target >= .5);
   progressBar.style.transform = "scaleX(" + (paused ? target : story) + ")";
 
   if (insideVisible && insideStudio) {
-    const smallStage = insideCanvas.clientWidth < 570;
-    const fit = Math.min(.58, .65 * insideCanvas.clientWidth / insideCanvas.clientHeight);
+    const aspect = insideCanvas.clientWidth / Math.max(1, insideCanvas.clientHeight);
     insideStudio.render({
       yaw: mix(-.43, -.95, spread),
       pitch: mix(.025, .17, spread),
       roll: mix(-.035, .11, spread),
       lift: .035 + spread * .1,
-      zoom: mix(smallStage ? 1.00 : 1.04, smallStage ? fit : .65, spread),
+      zoom: mix(Math.min(1.04, 1.45 * aspect), Math.min(.61, .61 * aspect), spread),
       spread
     });
   }
   if (contactVisible && contactStudio) {
-    const sweep = paused ? 0 : motionTime / 1900;
+    const sweep = paused ? 0 : motionTime / 3200;
     contactStudio.render({
-      yaw: -.37 + Math.sin(sweep) * .38,
+      yaw: -.37 - sweep,
       pitch: .095,
       roll: -.045,
       lift: Math.sin(sweep) * .045,
@@ -275,7 +275,7 @@ try {
   function connectStudio(canvas) {
     try {
       const explorer = canvas === insideCanvas;
-      const studio = createStudio(canvas, photos, { explorer });
+      const studio = createStudio(canvas, photos, { explorer, surroundLighting: canvas === contactCanvas });
       function setActive(active) {
         if (canvas === contactCanvas) contactStudio = active ? studio : null;
         else if (explorer) insideStudio = active ? studio : null;

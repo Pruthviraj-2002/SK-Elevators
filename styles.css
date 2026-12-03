@@ -97,14 +97,22 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
 .button.outline:hover { background: #f3ede2; color: #242826; }
 .inside { height: 225svh; position: relative; background: #efe8da; }
 .inside-sticky { height: 100svh; min-height: 640px; position: sticky; top: 0; display: flex; align-items: center; isolation: isolate; overflow: hidden; background: radial-gradient(ellipse at 50% 44%, #fff9ef, #f1eade 65%, #e6d8c8); }
-.inside-word { top: 52%; }
-.inside-canvas { position: absolute; width: min(75%,1080px); height: 100%; left: 50%; top: 0; transform: translateX(-50%); }
-.inside-inner { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 20px; pointer-events: none; }
+.inside-word { top: 52%; opacity: calc(1 - var(--assembly, 0) * .8); }
+.inside-canvas { position: relative; align-self: stretch; min-width: 0; min-height: 0; overflow: hidden; }
+.inside-canvas canvas { position: absolute; inset: 0; }
+.inside-inner {
+  position: relative; display: grid; grid-template-columns: clamp(174px,20vw,260px) minmax(0,1fr) clamp(146px,16vw,200px);
+  grid-template-rows: minmax(0,1fr); align-items: center; gap: clamp(12px,2vw,28px);
+  height: 100%; padding-block: 18px 54px; pointer-events: none;
+}
 .inside-copy { max-width: 260px; }
 .inside-copy h2 { font-size: clamp(52px,5.4vw,81px); }
 .inside-copy > p:not(.kicker), .part-info > p:not(.kicker) { max-width: 225px; color: var(--muted); }
+.inside-copy, .part-info { color: color-mix(in srgb, var(--ink), #181210 calc(var(--assembly, 0) * 100%)); }
+.inside-copy h2 em, .inside-copy .kicker { color: color-mix(in srgb, var(--accent), #702f25 calc(var(--assembly, 0) * 100%)); }
+.inside-copy > p:not(.kicker), .part-info > p:not(.kicker) { color: color-mix(in srgb, var(--muted), #312720 calc(var(--assembly, 0) * 100%)); }
 .part-controls { pointer-events: auto; }
-.part-info { width: min(16vw,200px); border-top: 1px solid #79655460; padding-top: 15px; }
+.part-info { min-width: 0; border-top: 1px solid #79655460; padding-top: 15px; }
 .part-info .kicker { font-size: .68rem; }
 .part-info h3 { margin: 0; font: 400 1.75rem/1.06 var(--serif); }
 .part-info p:last-child { margin-bottom: 0; font-size: .9rem; }
@@ -143,8 +151,7 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
 .contact-whatsapp { background: var(--paper); color: var(--ink); box-shadow: inset 4px 0 var(--accent); }
 .contact-whatsapp:hover { background: #fff7ec; border-color: #fff7ec; }
 .contact-stage {
-  position: relative; min-width: 0; height: clamp(300px,35vw,480px); color: var(--ink);
-  background: radial-gradient(ellipse at 50% 36%, #fffaf0, #e6d8c8 80%);
+  position: relative; min-width: 0; height: clamp(300px,35vw,480px); color: var(--paper);
 }
 .contact-stage canvas { height: calc(100% - 28px); }
 .contact-motion { position: absolute; right: 16px; bottom: 8px; font-size: .8rem; }
@@ -168,8 +175,6 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
   .hero-data { width: 145px; }
   .hero-data .model-switch button { padding-inline: 8px; }
   .hero-canvas { width: 64%; }
-  .inside-canvas { width: 90%; }
-  .inside-copy { max-width: 195px; }
 }
 @media (max-width: 820px) {
   .header { height: 64px; grid-template-columns: 1fr auto auto; gap: 10px; }
@@ -195,13 +200,12 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
   .cards, .specs-grid, .contact-grid { grid-template-columns: 1fr; }
   .contact-stage { height: clamp(280px,70vw,410px); }
   .inside { height: 160svh; }
-  .inside-sticky { height: max(640px,100svh); }
-  .inside-inner { height: 100%; flex-direction: column; align-items: flex-start; justify-content: space-between; padding-top: 25px; padding-bottom: 60px; }
+  .inside-sticky { height: max(690px,100svh); }
+  .inside-inner { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) auto; gap: 6px; padding-block: 24px 48px; }
   .inside-copy { max-width: none; }
   .inside-copy h2 br { display: none; }
   .inside-copy h2 em::before { content: " "; }
   .inside-copy > p:not(.kicker) { margin: 10px 0; max-width: 100%; }
-  .inside-canvas { width: 100%; height: 65%; top: 21%; }
   .part-info { width: min(270px,100%); }
   .part-info > p:not(.kicker) { max-width: none; margin-top: 4px; }
   .inside-footer { bottom: 13px; }

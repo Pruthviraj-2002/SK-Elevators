@@ -83,10 +83,6 @@
     <section class="inside" id="inside" aria-labelledby="inside-title">
       <div class="inside-sticky">
         <div class="inside-word" aria-hidden="true">MD380L</div>
-        <div class="inside-canvas stage">
-          <canvas id="inside-model" aria-label="Illustrative exploded view of the MD380L drive" role="img"></canvas>
-          <div class="render-message" hidden>Interactive 3D is unavailable on this device.</div>
-        </div>
         <div class="inside-inner wrap">
           <div class="inside-copy">
             <p class="kicker"><span></span> PRODUCT EXPLORER</p>
@@ -96,6 +92,10 @@
               <button type="button" data-part="0" aria-pressed="true" disabled>Assembled</button>
               <button type="button" data-part="1" aria-pressed="false" disabled>Exploded view</button>
             </div>
+          </div>
+          <div class="inside-canvas stage is-loading">
+            <canvas id="inside-model" aria-label="Illustrative exploded view of the MD380L drive" role="img"></canvas>
+            <div class="render-message" hidden>Interactive 3D is unavailable on this device.</div>
           </div>
           <div class="part-info">
             <p class="kicker">MD380L / 3D EXPLORER</p>

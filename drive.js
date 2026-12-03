@@ -341,7 +341,7 @@ function softShadow(scene, width, depth, tight = false) {
   return item;
 }
 
-export function createStudio(canvas, photos, { explorer = false } = {}) {
+export function createStudio(canvas, photos, { explorer = false, surroundLighting = false } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -350,9 +350,15 @@ export function createStudio(canvas, photos, { explorer = false } = {}) {
 
   const scene = new T.Scene();
   scene.environment = studioEnvironment();
-  scene.environmentIntensity = .53;
+  scene.environmentIntensity = surroundLighting ? .86 : .53;
   scene.add(new T.HemisphereLight(0xf5efe7, 0xa3a4ab, 1.55));
-  const lights = [
+  const lights = surroundLighting ? [
+    [0xfff1df, 2.15, -4, 5, 5],
+    [0xe8efff, 1.35, 5, 2, 4],
+    [0xe3eaff, 2.40, 3, 4, -5],
+    [0xefe8e0, 1.45, -5, 2, -4],
+    [0xfff8ee, .85, 0, 7, 0]
+  ] : [
     [0xfff2e3, 2.45, -3, 5, 6],
     [0xe6edf9, 2.0, 4, 3, -3],
     [0xf8f7f4, .65, 4, 1, 4]
@@ -387,7 +393,7 @@ export function createStudio(canvas, photos, { explorer = false } = {}) {
     const lowest = lift - (Math.abs(basis[1]) * width + Math.abs(basis[5]) * height + Math.abs(basis[9]) * depth) / 2;
     const floor = Math.min(-1.35, lowest - .018);
     shadow.position.set(slide + .2, floor, -.10);
-    shadow.scale.x = 1 + spread * .36;
+    shadow.scale.x = explorer ? Math.min(1 + spread * .36, camera.aspect * .88) : 1;
     shadow.material.opacity = .87 - spread * .24;
     contact.position.set(slide, floor + .006, .08);
     contact.rotation.z = -yaw;
