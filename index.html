@@ -29,10 +29,21 @@
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="hero-grid" aria-hidden="true"></div>
       <div class="hero-watermark" aria-hidden="true">MD380L</div>
-      <div class="hero-canvas stage">
-        <canvas id="hero-model" tabindex="0" aria-label="Interactive MD380L model. Drag or use arrow keys to rotate. Press Home to reset."></canvas>
-        <div class="render-message" hidden>Interactive 3D is unavailable on this device.</div>
-        <span class="stage-hint">Drag to rotate · Illustrative model</span>
+      <div class="hero-gallery">
+        <div class="hero-photo-stage" id="hero-photos" tabindex="0" role="group" aria-label="MD380L product photos. Drag or use arrow keys to change views. Press Home for the front view.">
+          <div class="hero-photo-float">
+            <img class="hero-photo current" src="./studio/front.webp" alt="Front of the Monarch MD380L elevator drive" fetchpriority="high" draggable="false">
+            <img class="hero-photo" src="./studio/side.webp" alt="Side of the 3.7 kW drive with its original rating label" aria-hidden="true" draggable="false">
+            <img class="hero-photo" src="./studio/rear.webp" alt="Rear mounting plate of the Monarch MD380L drive" aria-hidden="true" draggable="false">
+            <img class="hero-photo" src="./studio/vents.webp" alt="Vented face of the Monarch MD380L drive" aria-hidden="true" draggable="false">
+          </div>
+        </div>
+        <div class="photo-controls" role="group" aria-label="Product photo views" hidden>
+          <button type="button" data-view="0" aria-pressed="true">Front</button>
+          <button type="button" data-view="1" aria-pressed="false">Side</button>
+          <button type="button" data-view="2" aria-pressed="false">Rear</button>
+          <button type="button" data-view="3" aria-pressed="false">Vents</button>
+        </div>
       </div>
       <div class="hero-inner">
         <div class="hero-copy">
@@ -53,7 +64,7 @@
       </div>
       <div class="hero-footer">
         <a class="scroll-link" href="#models"><span aria-hidden="true"></span> Scroll to explore</a>
-        <span class="model-note">Drag to rotate · Illustrative model</span>
+        <span class="model-note">3.7 kW unit photographed</span>
         <button class="motion-control" id="motion-control" type="button" aria-pressed="false"><span aria-hidden="true"></span><b>Pause motion</b></button>
       </div>
     </section>
@@ -63,17 +74,17 @@
         <header class="section-heading reveal">
           <p class="kicker"><span></span> MOTOR RATINGS</p>
           <h2 id="models-title">Choose your <em>drive.</em></h2>
-          <p>Both variants use the same enclosure size and accept a three-phase 380–480 V AC input.</p>
+          <p>Both variants use the same enclosure size and accept a three-phase 380–480 V AC input. Photos show the 3.7 kW unit.</p>
         </header>
         <div class="cards">
           <article class="card reveal">
             <div class="card-heading"><span>MD380L-T3.7GB</span><span>9 A OUTPUT</span></div>
-            <div class="card-visual"><img src="./drive-37.webp" alt="" width="700" height="455" loading="lazy"><span aria-hidden="true">3.7</span></div>
+            <div class="card-visual"><img src="./studio/front.webp" alt="" loading="lazy"><span aria-hidden="true">3.7</span></div>
             <div class="card-bottom"><h3>3.7 <small>kW</small></h3><a class="button outline" data-select="3.7" href="#specs">View specifications</a></div>
           </article>
           <article class="card reveal">
             <div class="card-heading"><span>MD380L-T5.5GB</span><span>13 A OUTPUT</span></div>
-            <div class="card-visual"><img src="./drive-55.webp" alt="" width="700" height="455" loading="lazy"><span aria-hidden="true">5.5</span></div>
+            <div class="card-visual"><img src="./studio/front.webp" alt="" loading="lazy"><span aria-hidden="true">5.5</span></div>
             <div class="card-bottom"><h3>5.5 <small>kW</small></h3><a class="button outline" data-select="5.5" href="#specs">View specifications</a></div>
           </article>
         </div>

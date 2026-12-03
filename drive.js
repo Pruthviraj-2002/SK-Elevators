@@ -10,9 +10,7 @@ const materials = {
   alloy: new T.MeshStandardMaterial({ color: 0x565c61, roughness: .43, metalness: .72 }),
   screw: new T.MeshStandardMaterial({ color: 0xa8aeb1, roughness: .28, metalness: .85 }),
   pcb: new T.MeshStandardMaterial({ color: 0x214835, roughness: .49, metalness: .2 }),
-  copper: new T.MeshStandardMaterial({ color: 0xa66c39, roughness: .38, metalness: .66 }),
-  green: new T.MeshStandardMaterial({ color: 0x318163, roughness: .72 }),
-  red: new T.MeshStandardMaterial({ color: 0x9f3931, roughness: .72 })
+  copper: new T.MeshStandardMaterial({ color: 0xa66c39, roughness: .38, metalness: .66 })
 };
 
 function mesh(parent, geometry, material, x, y, z) {
@@ -41,21 +39,12 @@ function shell(parent, w, h, d, b, material, x, y, z) {
   return mesh(parent, geometry, material, x, y, z);
 }
 
-function textPlane(parent, w, h, x, y, z, draw, bright = false) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 768;
-  canvas.height = Math.round(768 * h / w);
-  const ctx = canvas.getContext("2d");
-  draw(ctx, canvas.width, canvas.height);
+function photoPlane(parent, canvas, width, height, x, y, z) {
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 8;
-  const material = bright
-    ? new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })
-    : new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: .65 });
-  const plane = mesh(parent, new T.PlaneGeometry(w, h), material, x, y, z);
-  plane.renderOrder = 1;
-  return plane;
+  const material = new T.MeshBasicMaterial({ map, transparent: true, alphaTest: .08, toneMapped: false });
+  mesh(parent, new T.PlaneGeometry(width, height), material, x, y, z);
 }
 
 function fastener(parent, x, y, z, angle = 0) {
@@ -68,38 +57,32 @@ function fastener(parent, x, y, z, angle = 0) {
   box(screw, .031, .005, .002, materials.bezel, 0, 0, .003).rotation.z = .35;
 }
 
-function faceLabel(ctx, w) {
-  ctx.fillStyle = "#ededdf";
-  ctx.font = "italic 700 132px Arial";
-  ctx.fillText("Inovance", 12, 130);
-  ctx.fillStyle = "#cecbbc";
-  ctx.font = "500 62px monospace";
-  ctx.fillText("MD380L", 19, 228);
-  ctx.font = "38px Arial";
-  ctx.fillText("ELEVATOR AC DRIVE", 19, 294, w - 32);
+function addFrontPanel(cover, keypad, photo) {
+  const width = 1.64, height = 2.44, centerY = .01;
+  const photoWidth = photo.naturalWidth, photoHeight = photo.naturalHeight;
+  // Pixel bounds of the keypad and bezel in studio/front.webp.
+  const left = 366, top = 98, padWidth = 293, padHeight = 394;
+  const face = document.createElement("canvas");
+  face.width = photoWidth;
+  face.height = photoHeight;
+  const faceContext = face.getContext("2d");
+  faceContext.drawImage(photo, 0, 0);
+  faceContext.clearRect(left, top, padWidth, padHeight);
+  photoPlane(cover, face, width, height, 0, centerY, .862);
+
+  const pad = document.createElement("canvas");
+  pad.width = padWidth;
+  pad.height = padHeight;
+  pad.getContext("2d").drawImage(photo, left, top, padWidth, padHeight, 0, 0, padWidth, padHeight);
+  const padX = ((left + padWidth / 2) / photoWidth - .5) * width;
+  const padY = centerY + (.5 - (top + padHeight / 2) / photoHeight) * height;
+  const keypadWidth = padWidth / photoWidth * width;
+  const keypadHeight = padHeight / photoHeight * height;
+  shell(keypad, keypadWidth, keypadHeight, .048, .019, materials.bezel, padX, padY, .844);
+  photoPlane(keypad, pad, keypadWidth, keypadHeight, padX, padY, .869);
 }
 
-function screen(ctx, w, h) {
-  ctx.fillStyle = "#151b1b";
-  ctx.fillRect(0, 0, w, h);
-  const glare = ctx.createLinearGradient(0, 0, w, h);
-  glare.addColorStop(0, "#636f7027");
-  glare.addColorStop(.65, "#75858505");
-  ctx.fillStyle = glare;
-  ctx.fillRect(0, 0, w, h);
-  ctx.textAlign = "center";
-  ctx.font = "700 140px monospace";
-  ctx.fillStyle = "#df6956";
-  ctx.shadowColor = "#ff392a";
-  ctx.shadowBlur = 11;
-  ctx.fillText("50.00", w / 2, h * .72, w * .73);
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = "#9baba0";
-  ctx.font = "35px monospace";
-  ctx.fillText("RUN     Hz     A", w / 2, h * .91);
-}
-
-export function createDrive() {
+function createDrive(frontPhoto) {
   const root = new T.Group();
   const cover = new T.Group(), keypad = new T.Group(), sink = new T.Group(), electronics = new T.Group();
   const sinkPivot = new T.Group();
@@ -168,86 +151,16 @@ export function createDrive() {
   }
 
   shell(cover, 1.62, 2.42, .52, .08, materials.cover, 0, .01, .6);
-  shell(cover, 1.51, .57, .085, .025, materials.housing, 0, -.865, .854);
-  for (const x of [-.61, .61]) {
-    fastener(cover, x, -.94, .898);
-  }
-  box(cover, 1.49, .014, .018, materials.cavity, 0, -.56, .867);
-  box(cover, .55, .43, .012, materials.cavity, -.39, .21, .865);
-  for (let i = 0; i < 7; i++) {
-    box(cover, .564, .022, .028, materials.bezel, -.39, .03 + i * .058, .877);
-  }
-  textPlane(cover, .6, .26, -.369, .858, .863, faceLabel);
-  textPlane(cover, .65, .25, -.17, -.862, .901, (ctx, w, h) => {
-    ctx.fillStyle = "#c7af68";
-    ctx.beginPath();
-    ctx.moveTo(67, 35);
-    ctx.lineTo(123, 138);
-    ctx.lineTo(11, 138);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#282922";
-    ctx.font = "bold 78px Arial";
-    ctx.fillText("!", 55, 124);
-    ctx.fillStyle = "#d5d3c5";
-    ctx.font = "bold 59px Arial";
-    ctx.fillText("CAUTION", 150, 129);
-    ctx.font = "33px Arial";
-    ctx.fillText("Read the instruction manual", 15, h - 78, w - 19);
-    ctx.fillText("before servicing the drive.", 15, h - 30, w - 19);
-  });
-
-  shell(keypad, .647, 1.184, .118, .023, materials.bezel, .365, .454, .9);
-  shell(keypad, .563, 1.083, .033, .011, materials.housing, .365, .453, .965);
-  textPlane(keypad, .477, .238, .365, .763, .986, screen, true);
-  const keys = [
-    [-.142, .515, "PRG", materials.alloy], [0, .515, "▲", materials.rubber], [.142, .515, "ENT", materials.alloy],
-    [-.142, .365, "MF", materials.rubber], [0, .365, "▼", materials.rubber], [.142, .365, "▶", materials.rubber],
-    [-.114, .151, "RUN", materials.green], [.114, .151, "STOP", materials.red]
-  ];
-  for (const [x, y, name, material] of keys) {
-    const cap = mesh(keypad, new T.CylinderGeometry(.059, .064, .021, 20), material, .365 + x, y, .987);
-    cap.rotation.x = Math.PI / 2;
-    textPlane(keypad, .108, .05, .365 + x, y, 1.0, (ctx, w, h) => {
-      ctx.fillStyle = "#f4ede1";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = "bold 222px Arial";
-      ctx.fillText(name, w / 2, h / 2, w - 45);
-    }, true);
-  }
-
-  let labelPower = "";
-  let label;
-  function setPower(power) {
-    if (power === labelPower) return;
-    labelPower = power;
-    if (label) {
-      cover.remove(label);
-      label.geometry.dispose();
-      label.material.map.dispose();
-      label.material.dispose();
-    }
-    label = textPlane(cover, .64, .12, -.355, -.37, .863, (ctx, w, h) => {
-      ctx.fillStyle = "#1a1d1cd9";
-      ctx.fillRect(0, 6, w, h - 12);
-      ctx.fillStyle = "#d8d4c9";
-      ctx.font = "48px monospace";
-      ctx.fillText("MD380L-T" + power + "GB", 26, 58);
-      ctx.font = "35px Arial";
-      ctx.fillText("3 PHASE  ·  " + power + " kW", 26, 112);
-    });
-  }
+  addFrontPanel(cover, keypad, frontPhoto);
 
   function explode(amount) {
     cover.position.set(-.89 * amount, .26 * amount, 1.18 * amount);
-    keypad.position.set(-.36 * amount, 1.07 * amount, 1.7 * amount);
+    keypad.position.set(.48 * amount, 1.66 * amount, 1.5 * amount);
     sinkPivot.position.set(.91 * amount, -.06 * amount, -.64 - .98 * amount);
     sinkPivot.rotation.y = -1.25 * amount;
   }
 
-  setPower("3.7");
-  return { root, explode, setPower };
+  return { root, explode };
 }
 
 function softShadow(scene) {
@@ -269,12 +182,12 @@ function softShadow(scene) {
   return item;
 }
 
-export function createStudio(canvas, { still = false } = {}) {
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: still });
+export function createStudio(canvas, frontPhoto) {
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.17;
-  renderer.setPixelRatio(still ? 1 : Math.min(devicePixelRatio || 1, 1.6));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
 
   const scene = new T.Scene();
   scene.add(new T.HemisphereLight(0xf9eee4, 0xadaebf, 2.1));
@@ -292,7 +205,7 @@ export function createStudio(canvas, { still = false } = {}) {
   camera.position.set(0, 1.15, 7.95);
   camera.lookAt(0, -.06, 0);
   const shadow = softShadow(scene);
-  const drive = createDrive();
+  const drive = createDrive(frontPhoto);
   scene.add(drive.root);
 
   function resize(width, height) {
@@ -312,5 +225,5 @@ export function createStudio(canvas, { still = false } = {}) {
     renderer.render(scene, camera);
   }
 
-  return { resize, render, setPower: drive.setPower };
+  return { resize, render };
 }
