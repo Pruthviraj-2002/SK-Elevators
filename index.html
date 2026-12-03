@@ -7,6 +7,7 @@
   <meta name="description" content="Explore the Inovance MD380L open-loop elevator drive in 3.7 kW and 5.5 kW from SK Elevators.">
   <title>SK Elevators | Inovance MD380L</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="preload" href="./studio/front.webp" as="image">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -29,21 +30,10 @@
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="hero-grid" aria-hidden="true"></div>
       <div class="hero-watermark" aria-hidden="true">MD380L</div>
-      <div class="hero-gallery">
-        <div class="hero-photo-stage" id="hero-photos" tabindex="0" role="group" aria-label="MD380L product photos. Drag or use arrow keys to change views. Press Home for the front view.">
-          <div class="hero-photo-float">
-            <img class="hero-photo current" src="./studio/front.webp" alt="Front of the Monarch MD380L elevator drive" fetchpriority="high" draggable="false">
-            <img class="hero-photo" src="./studio/side.webp" alt="Side of the 3.7 kW drive with its original rating label" aria-hidden="true" draggable="false">
-            <img class="hero-photo" src="./studio/rear.webp" alt="Rear mounting plate of the Monarch MD380L drive" aria-hidden="true" draggable="false">
-            <img class="hero-photo" src="./studio/vents.webp" alt="Vented face of the Monarch MD380L drive" aria-hidden="true" draggable="false">
-          </div>
-        </div>
-        <div class="photo-controls" role="group" aria-label="Product photo views" hidden>
-          <button type="button" data-view="0" aria-pressed="true">Front</button>
-          <button type="button" data-view="1" aria-pressed="false">Side</button>
-          <button type="button" data-view="2" aria-pressed="false">Rear</button>
-          <button type="button" data-view="3" aria-pressed="false">Vents</button>
-        </div>
+      <div class="hero-canvas stage is-loading">
+        <canvas id="hero-model" aria-label="Interactive MD380L model. Drag or use arrow keys to rotate. Press Home to reset."></canvas>
+        <div class="render-message" hidden>Interactive 3D is unavailable on this device.</div>
+        <span class="stage-hint" aria-hidden="true">Drag to rotate</span>
       </div>
       <div class="hero-inner">
         <div class="hero-copy">
@@ -104,8 +94,8 @@
             <h2 id="inside-title">Inside<br><em>the drive.</em></h2>
             <p>Explore the keypad, enclosure and cooling assembly.</p>
             <div class="part-controls" role="group" aria-label="Product view">
-              <button type="button" data-part="0" aria-pressed="true">Assembled</button>
-              <button type="button" data-part="1" aria-pressed="false">Exploded view</button>
+              <button type="button" data-part="0" aria-pressed="true" disabled>Assembled</button>
+              <button type="button" data-part="1" aria-pressed="false" disabled>Exploded view</button>
             </div>
           </div>
           <div class="part-info">

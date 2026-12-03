@@ -10,7 +10,7 @@ const quoteStatus = document.querySelector("#quote-status");
 const menu = document.querySelector(".menu-button");
 const nav = document.querySelector("#nav");
 let selected = models["3.7"];
-let insideStudio;
+let heroStudio, insideStudio;
 
 function selectPower(power) {
   selected = models[power];
@@ -83,10 +83,7 @@ for (const item of document.querySelectorAll(".reveal")) revealObserver.observe(
 const hero = document.querySelector(".hero");
 const inside = document.querySelector(".inside");
 const sticky = document.querySelector(".inside-sticky");
-const photoStage = document.querySelector("#hero-photos");
-const photos = [...photoStage.querySelectorAll(".hero-photo")];
-const photoControls = document.querySelector(".photo-controls");
-const viewButtons = [...photoControls.querySelectorAll("[data-view]")];
+const heroCanvas = document.querySelector("#hero-model");
 const insideCanvas = document.querySelector("#inside-model");
 const partButtons = [...document.querySelectorAll("[data-part]")];
 const partTitle = document.querySelector("#part-title");
@@ -100,10 +97,11 @@ let lastPart = -1;
 let spread = 0;
 let frame = 0;
 let lastTime = 0;
-let photoIndex = 0;
-let photoTimer;
-let manualView = false;
+let motionTime = 0;
+let offsetYaw = 0;
+let offsetPitch = 0;
 let pointer = null;
+let hasRotated = false;
 
 const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 const mix = (from, to, amount) => from + (to - from) * amount;
@@ -123,12 +121,10 @@ function updateMotion() {
   motionButton.setAttribute("aria-pressed", String(paused));
   motionButton.querySelector("b").textContent = paused ? "Resume motion" : "Pause motion";
   lastTime = 0;
-  restartPhotoCycle();
   queueFrame();
 }
 motionButton.addEventListener("click", () => {
   paused = !paused;
-  if (!paused) manualView = false;
   updateMotion();
 });
 reduced.addEventListener("change", event => {
@@ -154,66 +150,43 @@ function setPart(index, exploded) {
   [partTitle.textContent, partDescription.textContent] = parts[index];
 }
 
-function showView(index, isManual = true) {
-  if (isManual) {
-    manualView = true;
-    clearTimeout(photoTimer);
-  }
-  const next = (index + photos.length) % photos.length;
-  if (next === photoIndex) return;
-  photos[photoIndex].classList.remove("current");
-  photos[photoIndex].setAttribute("aria-hidden", "true");
-  viewButtons[photoIndex].setAttribute("aria-pressed", "false");
-  photoIndex = next;
-  photos[photoIndex].classList.add("current");
-  photos[photoIndex].removeAttribute("aria-hidden");
-  viewButtons[photoIndex].setAttribute("aria-pressed", "true");
-}
-
-function restartPhotoCycle() {
-  clearTimeout(photoTimer);
-  if (paused || manualView || !heroVisible || document.hidden || photoStage.parentElement.matches(":focus-within")) return;
-  photoTimer = setTimeout(() => {
-    showView(photoIndex + 1, false);
-    restartPhotoCycle();
-  }, 5000);
-}
-
-for (const button of viewButtons) {
-  button.addEventListener("click", () => showView(Number(button.dataset.view)));
-}
-photoControls.hidden = false;
-photoStage.parentElement.addEventListener("focusin", restartPhotoCycle);
-photoStage.parentElement.addEventListener("focusout", () => queueMicrotask(restartPhotoCycle));
-document.addEventListener("visibilitychange", restartPhotoCycle);
-
-photoStage.addEventListener("pointerdown", event => {
-  if (event.button !== 0 || pointer) return;
-  pointer = { id: event.pointerId, x: event.clientX };
-  photoStage.setPointerCapture(event.pointerId);
+heroCanvas.addEventListener("pointerdown", event => {
+  if (!heroStudio || event.button !== 0 || pointer) return;
+  pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  heroCanvas.setPointerCapture(event.pointerId);
 });
-photoStage.addEventListener("pointermove", event => {
+heroCanvas.addEventListener("pointermove", event => {
   if (!pointer || event.pointerId !== pointer.id) return;
-  const delta = event.clientX - pointer.x;
-  if (Math.abs(delta) < 64) return;
-  showView(photoIndex - Math.sign(delta));
+  const deltaX = event.clientX - pointer.x;
+  const deltaY = event.clientY - pointer.y;
+  if (deltaX || deltaY) hasRotated = true;
+  offsetYaw += deltaX * .009;
+  offsetPitch = clamp(offsetPitch + deltaY * .006, -.95, .95);
   pointer.x = event.clientX;
+  pointer.y = event.clientY;
+  queueFrame();
 });
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-  photoStage.addEventListener(type, event => {
+  heroCanvas.addEventListener(type, event => {
     if (pointer?.id === event.pointerId) pointer = null;
   });
 }
-photoStage.addEventListener("keydown", event => {
-  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 };
+heroCanvas.addEventListener("keydown", event => {
+  const rotation = { ArrowLeft: [.2, 0], ArrowRight: [-.2, 0], ArrowUp: [0, .15], ArrowDown: [0, -.15] };
   if (event.key === "Home") {
-    showView(0);
-  } else if (Object.hasOwn(step, event.key)) {
-    showView(photoIndex + step[event.key]);
+    offsetYaw = 0;
+    offsetPitch = 0;
+    hasRotated = false;
+  } else if (Object.hasOwn(rotation, event.key)) {
+    hasRotated = true;
+    const [yaw, pitch] = rotation[event.key];
+    offsetYaw += yaw;
+    offsetPitch = clamp(offsetPitch + pitch, -.95, .95);
   } else {
     return;
   }
   event.preventDefault();
+  queueFrame();
 });
 
 function queueFrame() {
@@ -224,12 +197,20 @@ function updateFrame(now) {
   frame = 0;
   const elapsed = lastTime ? Math.min(now - lastTime, 45) : 16;
   lastTime = now;
+  if (!paused) motionTime += elapsed;
   const scroll = window.scrollY;
 
-  if (heroVisible) {
+  if (heroVisible && heroStudio) {
     const scrollProgress = paused ? 0 : clamp((scroll - hero.offsetTop) / (hero.clientHeight * .8));
-    photoStage.style.setProperty("--photo-lift", -28 * scrollProgress + "px");
-    photoStage.style.setProperty("--photo-scale", 1 + scrollProgress * .07);
+    const drift = paused || hasRotated ? 0 : Math.sin(motionTime / 2550) * .19;
+    const narrow = heroCanvas.clientWidth < 530;
+    heroStudio.render({
+      yaw: -.57 + drift + smooth(scrollProgress) * 1.15 + offsetYaw,
+      pitch: .09 + scrollProgress * .20 + offsetPitch,
+      roll: -.09 + scrollProgress * .15,
+      lift: (paused ? 0 : Math.sin(motionTime / 1200) * .075) - scrollProgress * .34,
+      zoom: (narrow ? Math.min(1.22, heroCanvas.clientWidth / 260) : 1.06) + scrollProgress * .17
+    });
   }
 
   const availableTravel = Math.max(1, inside.clientHeight - sticky.clientHeight);
@@ -254,15 +235,12 @@ function updateFrame(now) {
       spread
     });
   }
-  if (!paused && insideVisible && insideStudio && spread !== target) queueFrame();
+  if (!paused && ((heroVisible && heroStudio) || (insideVisible && insideStudio && spread !== target))) queueFrame();
 }
 
 const visibility = new IntersectionObserver(entries => {
   for (const entry of entries) {
-    if (entry.target === hero) {
-      heroVisible = entry.isIntersecting;
-      restartPhotoCycle();
-    }
+    if (entry.target === hero) heroVisible = entry.isIntersecting;
     if (entry.target === inside) insideVisible = entry.isIntersecting;
   }
   if (!heroVisible && !insideVisible) lastTime = 0;
@@ -273,28 +251,59 @@ visibility.observe(inside);
 window.addEventListener("scroll", queueFrame, { passive: true });
 updateMotion();
 
-function setPoster(show) {
-  insideCanvas.closest(".stage").classList.toggle("has-poster", show);
-  insideCanvas.nextElementSibling.hidden = !show;
-  for (const button of partButtons) button.disabled = show;
+function setPoster(canvas, show) {
+  const stage = canvas.closest(".stage");
+  stage.classList.remove("is-loading");
+  stage.classList.toggle("has-poster", show);
+  stage.querySelector(".render-message").hidden = !show;
+  if (canvas === heroCanvas) {
+    canvas.tabIndex = show ? -1 : 0;
+  } else {
+    for (const button of partButtons) button.disabled = show;
+  }
 }
+
+async function loadPhoto(view) {
+  const image = new Image();
+  image.src = "./studio/" + view + ".webp";
+  await image.decode();
+  return [view, image];
+}
+
 try {
-  const { createStudio } = await import("./drive.js");
-  await photos[0].decode();
-  insideStudio = createStudio(insideCanvas, photos[0]);
-  new ResizeObserver(([entry]) => {
-    insideStudio.resize(entry.contentRect.width, entry.contentRect.height);
-    queueFrame();
-  }).observe(insideCanvas);
-  insideCanvas.addEventListener("webglcontextlost", event => {
-    event.preventDefault();
-    setPoster(true);
-  });
-  insideCanvas.addEventListener("webglcontextrestored", () => {
-    setPoster(false);
-    queueFrame();
-  });
+  const [{ createStudio, prepareDrivePhotos }, images] = await Promise.all([
+    import("./drive.js"),
+    Promise.all(["front", "side", "rear", "vents"].map(loadPhoto))
+  ]);
+  const photos = prepareDrivePhotos(Object.fromEntries(images));
+  for (const canvas of [heroCanvas, insideCanvas]) {
+    try {
+      const explorer = canvas === insideCanvas;
+      const studio = createStudio(canvas, photos, { explorer });
+      function setActive(active) {
+        if (explorer) insideStudio = active ? studio : null;
+        else heroStudio = active ? studio : null;
+        setPoster(canvas, !active);
+        queueFrame();
+      }
+      studio.resize(canvas.clientWidth, canvas.clientHeight);
+      setActive(true);
+      new ResizeObserver(([entry]) => {
+        studio.resize(entry.contentRect.width, entry.contentRect.height);
+        queueFrame();
+      }).observe(canvas);
+      canvas.addEventListener("webglcontextlost", event => {
+        event.preventDefault();
+        setActive(false);
+      });
+      canvas.addEventListener("webglcontextrestored", () => setActive(true));
+    } catch (error) {
+      console.warn("3D renderer unavailable", error);
+      setPoster(canvas, true);
+    }
+  }
 } catch (error) {
-  console.warn("3D renderer unavailable", error);
-  setPoster(true);
+  console.warn("3D photos unavailable", error);
+  setPoster(heroCanvas, true);
+  setPoster(insideCanvas, true);
 }

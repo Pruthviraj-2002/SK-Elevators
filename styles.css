@@ -17,7 +17,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 v
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
-a:focus-visible, button:focus-visible, .hero-photo-stage:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #b86551; outline-offset: 5px; }
+a:focus-visible, button:focus-visible, canvas:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #b86551; outline-offset: 5px; }
 [hidden] { display: none !important; }
 .skip-link { position: fixed; left: 12px; top: 12px; transform: translateY(-170%); z-index: 10; background: white; padding: 10px; }
 .skip-link:focus { transform: none; }
@@ -37,20 +37,12 @@ a:focus-visible, button:focus-visible, .hero-photo-stage:focus-visible, input:fo
 .hero { min-height: max(650px, min(780px, calc(100svh - 74px))); position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: center; overflow: hidden; background: radial-gradient(ellipse at 54% 37%, #fffaf0 0%, #f5efe4 42%, #eae0d2 100%); }
 .hero-grid { position: absolute; inset: 8% 3% 14%; z-index: -2; background-image: linear-gradient(#89735919 1px, transparent 1px), linear-gradient(90deg,#89735919 1px, transparent 1px); background-size: 8.33% 20%; mask-image: radial-gradient(ellipse, #000, transparent 75%); }
 .hero-watermark, .inside-word { font: 400 clamp(120px,24vw,395px)/.8 var(--serif); letter-spacing: -.075em; color: #8e644c17; white-space: nowrap; position: absolute; left: 49%; top: 45%; transform: translate(-50%,-50%); pointer-events: none; user-select: none; z-index: -1; }
-.hero-gallery { position: absolute; z-index: 0; height: calc(100% - 59px); width: min(62%,930px); left: 50%; top: 0; transform: translateX(-50%); }
-.hero-photo-stage { position: absolute; inset: 5% 0 61px; cursor: grab; touch-action: pan-y; }
-.hero-photo-stage:active { cursor: grabbing; }
-.hero-photo-float { position: absolute; inset: 0; pointer-events: none; }
-.motion-enabled .hero-photo-float { animation: photo-float 5s ease-in-out infinite; }
-@keyframes photo-float { 50% { transform: translateY(-8px); } }
-.hero-photo { position: absolute; inset: 0; margin: auto; width: min(72%,480px); height: 83%; object-fit: contain; opacity: 0; transform: perspective(800px) translateX(24px) rotateY(-9deg) scale(.96); filter: drop-shadow(8px 20px 16px #30211329); }
-.hero-photo.current { opacity: 1; transform: perspective(800px) translateY(var(--photo-lift, 0px)) scale(var(--photo-scale, 1)); }
-.motion-enabled .hero-photo { transition: opacity .44s ease, transform .62s cubic-bezier(.2,.75,.3,1); }
-.photo-controls { position: absolute; inset: auto 0 19px; display: flex; justify-content: center; gap: 4px; }
-.photo-controls button { min-height: 38px; padding: 6px clamp(9px,1.15vw,16px); border: 1px solid transparent; color: var(--muted); background: transparent; font-size: .85rem; }
-.photo-controls button:hover { color: var(--ink); border-color: var(--line); }
-.photo-controls button[aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.hero-canvas { position: absolute; z-index: 0; height: calc(100% - 59px); width: min(62%,930px); left: 50%; top: 0; transform: translateX(-50%); }
 .stage canvas { display: block; width: 100%; height: 100%; }
+.hero-canvas:not(.has-poster,.is-loading) canvas { cursor: grab; touch-action: pan-y; }
+.hero-canvas:not(.has-poster,.is-loading) canvas:active { cursor: grabbing; }
+.stage-hint { position: absolute; inset: auto 0 14px; text-align: center; color: var(--muted); font-size: .8rem; pointer-events: none; }
+.stage:is(.has-poster,.is-loading) .stage-hint { display: none; }
 .hero-inner { width: min(1440px,100%); margin-inline: auto; padding: 45px var(--gutter) 80px; position: relative; pointer-events: none; display: flex; justify-content: space-between; align-items: center; }
 .hero-inner a, .hero-inner button { pointer-events: auto; }
 .hero-copy { max-width: 365px; }
@@ -83,7 +75,7 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
 .motion-control span { border-inline: 1px solid currentColor; height: 10px; width: 5px; }
 .motion-control[aria-pressed=true] span { width: 0; height: 0; border: solid transparent; border-width: 5px 0 5px 7px; border-left-color: currentColor; }
 .render-message { position: absolute; inset: auto 15% 3%; text-align: center; font-size: .85rem; }
-.stage.has-poster canvas { background: center / auto 70% no-repeat url("./studio/front.webp"); }
+.stage:is(.has-poster,.is-loading) canvas { background: center / auto 70% no-repeat url("./studio/front.webp"); }
 .section { padding-block: clamp(72px,10vw,145px); }
 .section-heading p:not(.kicker) { margin: 20px 0 0; max-width: 385px; }
 .section-heading h2, .inside h2 { font-size: clamp(52px,6vw,94px); }
@@ -163,7 +155,7 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
   .hero-inner { padding-left: 4vw; padding-right: 4vw; }
   .hero-data { width: 145px; }
   .hero-data .model-switch button { padding-inline: 8px; }
-  .hero-gallery { width: 64%; }
+  .hero-canvas { width: 64%; }
   .inside-canvas { width: 90%; }
   .inside-copy { max-width: 195px; }
 }
@@ -177,10 +169,9 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
   .hero-inner { display: contents; }
   .hero-copy { grid-row: 1; margin: 36px var(--gutter) 0; position: relative; z-index: 1; }
   .hero h1 { font-size: clamp(64px,14vw,93px); }
-  .hero-gallery { grid-row: 2; position: relative; top: auto; left: auto; transform: none; width: 100%; height: clamp(320px,88vw,430px); }
-  .hero-photo-stage { inset: 0 6% 51px; }
-  .hero-photo { width: 94%; height: 89%; }
-  .photo-controls { bottom: 9px; }
+  .hero-canvas { grid-row: 2; position: relative; top: auto; left: auto; transform: none; width: 100%; height: clamp(320px,88vw,430px); }
+  .hero-canvas canvas { height: calc(100% - 26px); }
+  .hero-canvas .stage-hint { bottom: 8px; }
   .hero-watermark { top: 56%; }
   .hero-description { margin: 13px 0 15px; }
   .hero-data { grid-row: 3; width: auto; margin: 0 var(--gutter) 14px; display: grid; grid-template-columns: 1fr auto; align-items: center; }

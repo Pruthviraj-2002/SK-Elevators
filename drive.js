@@ -2,7 +2,6 @@
 
 const materials = {
   housing: new T.MeshStandardMaterial({ color: 0x292c2d, roughness: .62, metalness: .12 }),
-  cover: new T.MeshStandardMaterial({ color: 0x3a3c3e, roughness: .52, metalness: .17 }),
   bezel: new T.MeshStandardMaterial({ color: 0x181a1b, roughness: .51, metalness: .18 }),
   rubber: new T.MeshStandardMaterial({ color: 0x141618, roughness: .89 }),
   cavity: new T.MeshStandardMaterial({ color: 0x0b0d0d, roughness: .96 }),
@@ -24,27 +23,125 @@ function box(parent, width, height, depth, material, x, y, z) {
   return mesh(parent, new T.BoxGeometry(width, height, depth), material, x, y, z);
 }
 
-function shell(parent, w, h, d, b, material, x, y, z) {
-  const a = w / 2 - b, c = h / 2 - b;
-  const shape = new T.Shape();
-  shape.moveTo(-a, -c);
-  shape.lineTo(a, -c);
-  shape.lineTo(a, c);
-  shape.lineTo(-a, c);
-  shape.closePath();
-  const geometry = new T.ExtrudeGeometry(shape, {
-    depth: d - 2 * b, bevelEnabled: true, bevelSegments: 3, bevelSize: b, bevelThickness: b, steps: 1
-  });
-  geometry.translate(0, 0, -(d - 2 * b) / 2);
-  return mesh(parent, geometry, material, x, y, z);
+function roundedBox(width, height, depth, radius) {
+  const edgeSteps = 4;
+  const segments = edgeSteps * 2 + 1;
+  const verticesPerFace = (segments + 1) ** 2;
+  const geometry = new T.BoxGeometry(width, height, depth, segments, segments, segments);
+  const { position, normal, uv } = geometry.attributes;
+  const inner = new T.Vector3(width / 2 - radius, height / 2 - radius, depth / 2 - radius);
+  const lower = inner.clone().negate();
+  const point = new T.Vector3(), nearest = new T.Vector3(), direction = new T.Vector3();
+
+  // Pack subdivisions into the bevel and keep the broad photo surfaces flat.
+  function coordinate(value, size) {
+    const step = Math.round(value * segments);
+    return step <= edgeSteps
+      ? step * radius / edgeSteps
+      : size - (segments - step) * radius / edgeSteps;
+  }
+
+  for (let i = 0; i < position.count; i++) {
+    point.set(
+      coordinate(position.getX(i) / width + .5, width) - width / 2,
+      coordinate(position.getY(i) / height + .5, height) - height / 2,
+      coordinate(position.getZ(i) / depth + .5, depth) - depth / 2
+    );
+    nearest.copy(point).clamp(lower, inner);
+    direction.subVectors(point, nearest).normalize();
+    point.copy(nearest).addScaledVector(direction, radius);
+    position.setXYZ(i, point.x, point.y, point.z);
+    normal.setXYZ(i, direction.x, direction.y, direction.z);
+    const face = Math.floor(i / verticesPerFace);
+    const uSize = face < 2 ? depth : width;
+    const vSize = face === 2 || face === 3 ? depth : height;
+    uv.setXY(i, coordinate(uv.getX(i), uSize) / uSize, coordinate(uv.getY(i), vSize) / vSize);
+  }
+  return geometry;
 }
 
-function photoPlane(parent, canvas, width, height, x, y, z) {
+function photoMaterial(canvas, alphaTest = 0) {
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 8;
-  const material = new T.MeshBasicMaterial({ map, transparent: true, alphaTest: .08, toneMapped: false });
-  mesh(parent, new T.PlaneGeometry(width, height), material, x, y, z);
+  return new T.MeshStandardMaterial({ map, color: 0xdedede, roughness: .83, alphaTest, toneMapped: false });
+}
+
+function photoCanvas(width, height) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#292b2e";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+function section(source, x, y, width, height) {
+  const canvas = photoCanvas(Math.round(width), Math.round(height));
+  canvas.getContext("2d").drawImage(source, x, y, width, height, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+function oppositeSide(side) {
+  const { naturalWidth: width, naturalHeight: height } = side;
+  const clean = photoCanvas(width, height);
+  const context = clean.getContext("2d");
+  context.translate(width, 0);
+  context.scale(-1, 1);
+  context.drawImage(side, 0, 0);
+  // The opposite face is unphotographed. Use the mirrored housing without the rating stickers.
+  const x = .55 * width, w = .36 * width;
+  const patch = section(side, x, .15 * height, w, .31 * height);
+  const patchContext = patch.getContext("2d");
+  patchContext.globalCompositeOperation = "destination-in";
+  for (const [endX, endY] of [[patch.width, 0], [0, patch.height]]) {
+    const mask = patchContext.createLinearGradient(0, 0, endX, endY);
+    mask.addColorStop(0, "transparent");
+    mask.addColorStop(.08, "#000");
+    mask.addColorStop(.92, "#000");
+    mask.addColorStop(1, "transparent");
+    patchContext.fillStyle = mask;
+    patchContext.fillRect(0, 0, patch.width, patch.height);
+  }
+  context.drawImage(patch, x, .47 * height, w, .51 * height);
+  return clean;
+}
+
+const width = 1.60, height = 2.48, depth = 1.83;
+const split = [0, .43, .90, 1];
+
+export function prepareDrivePhotos({ front, side, rear, vents }) {
+  const left = oppositeSide(side);
+  const top = photoCanvas(vents.naturalHeight, vents.naturalWidth);
+  const topContext = top.getContext("2d");
+  // The front lip is at the right of the vent photo and the bottom of the top UV.
+  topContext.translate(top.width, 0);
+  topContext.rotate(Math.PI / 2);
+  topContext.drawImage(vents, 0, 0);
+
+  const { naturalWidth: fw, naturalHeight: fh } = front;
+  const face = section(front, 0, 0, fw, fh);
+  // Bounds of the keypad in the studio front photo, normalized to the image.
+  const pad = { x: 366 / 723, y: 98 / 960, w: 293 / 723, h: 394 / 960 };
+  const padPixels = [fw * pad.x, fh * pad.y, fw * pad.w, fh * pad.h];
+  const keypad = photoMaterial(section(front, ...padPixels));
+  face.getContext("2d").clearRect(...padPixels);
+
+  const panels = split.slice(1).map((end, index) => {
+    const start = split[index], length = end - start;
+    return [
+      photoMaterial(section(side, side.naturalWidth * start, 0, side.naturalWidth * length, side.naturalHeight)),
+      photoMaterial(section(left, left.width * (1 - end), 0, left.width * length, left.height)),
+      photoMaterial(section(top, 0, top.height * (1 - end), top.width, top.height * length)),
+      materials.housing,
+      index === 0 ? photoMaterial(face, .5) : materials.cavity,
+      index === split.length - 2
+        ? photoMaterial(section(rear, 0, 0, rear.naturalWidth, rear.naturalHeight))
+        : materials.housing
+    ];
+  });
+  return { panels, keypad, pad };
 }
 
 function fastener(parent, x, y, z, angle = 0) {
@@ -57,45 +154,46 @@ function fastener(parent, x, y, z, angle = 0) {
   box(screw, .031, .005, .002, materials.bezel, 0, 0, .003).rotation.z = .35;
 }
 
-function addFrontPanel(cover, keypad, photo) {
-  const width = 1.64, height = 2.44, centerY = .01;
-  const photoWidth = photo.naturalWidth, photoHeight = photo.naturalHeight;
-  // Pixel bounds of the keypad and bezel in studio/front.webp.
-  const left = 366, top = 98, padWidth = 293, padHeight = 394;
-  const face = document.createElement("canvas");
-  face.width = photoWidth;
-  face.height = photoHeight;
-  const faceContext = face.getContext("2d");
-  faceContext.drawImage(photo, 0, 0);
-  faceContext.clearRect(left, top, padWidth, padHeight);
-  photoPlane(cover, face, width, height, 0, centerY, .862);
+function createDrive(photos, explorer) {
+  const root = new T.Group();
+  const cover = new T.Group(), keypad = new T.Group(), electronics = new T.Group(), sink = new T.Group();
+  root.add(cover, keypad, electronics, sink);
+  for (const [index, part] of [cover, electronics, sink].entries()) {
+    const start = split[index], end = split[index + 1];
+    const bevel = index === 0 ? .05 : .014;
+    const partDepth = (end - start) * depth - .003;
+    mesh(part, roundedBox(width, height, partDepth, bevel), photos.panels[index], 0, 0, (.5 - (start + end) / 2) * depth);
+  }
 
-  const pad = document.createElement("canvas");
-  pad.width = padWidth;
-  pad.height = padHeight;
-  pad.getContext("2d").drawImage(photo, left, top, padWidth, padHeight, 0, 0, padWidth, padHeight);
-  const padX = ((left + padWidth / 2) / photoWidth - .5) * width;
-  const padY = centerY + (.5 - (top + padHeight / 2) / photoHeight) * height;
-  const keypadWidth = padWidth / photoWidth * width;
-  const keypadHeight = padHeight / photoHeight * height;
-  shell(keypad, keypadWidth, keypadHeight, .048, .019, materials.bezel, padX, padY, .844);
-  photoPlane(keypad, pad, keypadWidth, keypadHeight, padX, padY, .869);
+  const { x, y, w, h } = photos.pad;
+  const padX = (x + w / 2 - .5) * width;
+  const padY = (.5 - y - h / 2) * height;
+  box(keypad, w * width, h * height, .034, materials.bezel, padX, padY, depth / 2 - .016);
+  mesh(keypad, new T.PlaneGeometry(w * width, h * height), photos.keypad, padX, padY, depth / 2 + .002);
+
+  if (explorer) {
+    addCooling(sink);
+    addElectronics(electronics);
+  }
+
+  function explode(amount) {
+    cover.position.set(-.89 * amount, .26 * amount, 1.18 * amount);
+    keypad.position.set(.48 * amount, 1.73 * amount, 1.5 * amount);
+    const sinkCenter = (.5 - (split[2] + 1) / 2) * depth;
+    const angle = .72 * amount;
+    sink.rotation.y = angle;
+    sink.position.set(1.05 * amount - Math.sin(angle) * sinkCenter, -.06 * amount, -.91 * amount + (1 - Math.cos(angle)) * sinkCenter);
+  }
+
+  return { root, explode };
 }
 
-function createDrive(frontPhoto) {
-  const root = new T.Group();
-  const cover = new T.Group(), keypad = new T.Group(), sink = new T.Group(), electronics = new T.Group();
-  const sinkPivot = new T.Group();
-  sink.position.z = .64;
-  sinkPivot.add(sink);
-  root.add(cover, keypad, electronics, sinkPivot);
-
-  shell(sink, 1.59, 2.44, .48, .04, materials.alloy, 0, 0, -.64);
+function addCooling(sink) {
   for (let i = 0; i < 16; i++) {
-    box(sink, .023, 1.97, .31, materials.steel, -.68 + i * .09, -.03, -.91);
+    box(sink, .023, 1.97, .31, materials.steel, -.68 + i * .09, -.03, -.59);
   }
   for (const y of [-1.1, 1.1]) {
-    box(sink, 1.51, .11, .14, materials.steel, 0, y, -.896);
+    box(sink, 1.51, .11, .14, materials.steel, 0, y, -.66);
   }
   for (const x of [-.34, .34]) {
     const fan = new T.Group();
@@ -113,54 +211,27 @@ function createDrive(frontPhoto) {
     mesh(fan, new T.CircleGeometry(.063, 24), materials.alloy, 0, 0, .024);
   }
 
-  shell(electronics, 1.57, 2.39, .95, .064, materials.housing, 0, 0, -.16);
-  for (const side of [-1, 1]) {
-    const x = side * .782;
-    box(electronics, .015, 1.49, .69, materials.cavity, x, .055, -.13);
-    for (let i = 0; i < 22; i++) {
-      box(electronics, .047, .026, .735, materials.cover, x, -.67 + i * .069, -.13);
-    }
-    for (const z of [-.29, .065]) {
-      box(electronics, .049, 1.49, .034, materials.cover, x, .055, z);
-    }
-  }
+}
 
-  // Heat-dissipation grilles sit over a recessed top panel.
-  box(electronics, 1.36, .024, .74, materials.cavity, 0, 1.195, -.16);
-  for (let i = 0; i < 17; i++) {
-    box(electronics, .027, .03, .75, materials.cover, -.645 + i * .081, 1.207, -.16);
-  }
-  for (const z of [-.54, -.17, .22]) {
-    box(electronics, 1.41, .036, .026, materials.cover, 0, 1.212, z);
-  }
-
+function addElectronics(electronics) {
   // The internal layout is an illustrative assembly for the exploded view.
-  box(electronics, 1.34, 1.86, .036, materials.pcb, 0, .055, .34);
+  const board = new T.Group();
+  board.position.z = -.19;
+  electronics.add(board);
+  box(board, 1.34, 1.86, .036, materials.pcb, 0, .055, .34);
   for (let i = 0; i < 5; i++) {
-    box(electronics, .043, 1.38 - i * .07, .005, materials.copper, -.46 + i * .071, .08, .363);
+    box(board, .043, 1.38 - i * .07, .005, materials.copper, -.46 + i * .071, .08, .363);
   }
   for (const x of [-.3, -.02, .26]) {
-    const capacitor = mesh(electronics, new T.CylinderGeometry(.11, .11, .2, 24), materials.bezel, x, -.15, .45);
+    const capacitor = mesh(board, new T.CylinderGeometry(.11, .11, .2, 24), materials.bezel, x, -.15, .45);
     capacitor.rotation.x = Math.PI / 2;
-    mesh(electronics, new T.CircleGeometry(.096, 24), materials.alloy, x, -.15, .551);
-    box(electronics, .14, .075, .12, materials.rubber, x, .41, .416);
+    mesh(board, new T.CircleGeometry(.096, 24), materials.alloy, x, -.15, .551);
+    box(board, .14, .075, .12, materials.rubber, x, .41, .416);
   }
   for (let i = 0; i < 7; i++) {
-    box(electronics, .13, .19, .14, materials.bezel, -.48 + i * .16, -.87, .43);
-    fastener(electronics, -.48 + i * .16, -.86, .502);
+    box(board, .13, .19, .14, materials.bezel, -.48 + i * .16, -.87, .43);
+    fastener(board, -.48 + i * .16, -.86, .502);
   }
-
-  shell(cover, 1.62, 2.42, .52, .08, materials.cover, 0, .01, .6);
-  addFrontPanel(cover, keypad, frontPhoto);
-
-  function explode(amount) {
-    cover.position.set(-.89 * amount, .26 * amount, 1.18 * amount);
-    keypad.position.set(.48 * amount, 1.66 * amount, 1.5 * amount);
-    sinkPivot.position.set(.91 * amount, -.06 * amount, -.64 - .98 * amount);
-    sinkPivot.rotation.y = -1.25 * amount;
-  }
-
-  return { root, explode };
 }
 
 function softShadow(scene) {
@@ -182,7 +253,7 @@ function softShadow(scene) {
   return item;
 }
 
-export function createStudio(canvas, frontPhoto) {
+export function createStudio(canvas, photos, { explorer = false } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -205,7 +276,7 @@ export function createStudio(canvas, frontPhoto) {
   camera.position.set(0, 1.15, 7.95);
   camera.lookAt(0, -.06, 0);
   const shadow = softShadow(scene);
-  const drive = createDrive(frontPhoto);
+  const drive = createDrive(photos, explorer);
   scene.add(drive.root);
 
   function resize(width, height) {
