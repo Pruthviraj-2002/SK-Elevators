@@ -64,12 +64,11 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
 .model-switch button, .part-controls button { min-height: 40px; padding: 8px 11px; border: 1px solid #4f443854; background: transparent; color: var(--ink); font-size: .85rem; }
 .model-switch button:hover, .part-controls button:hover { border-color: var(--accent); }
 .model-switch [aria-pressed=true], .part-controls [aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
-.hero-footer { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 0; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; min-height: 59px; gap: 12px; border-top: 1px solid var(--line); color: #5f584b; font-size: .8rem; }
+.hero-footer { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 59px; gap: 12px; border-top: 1px solid var(--line); color: #5f584b; font-size: .8rem; }
 .scroll-link, .motion-control { display: inline-flex; width: fit-content; align-items: center; gap: 9px; }
 .scroll-link span { display: inline-block; height: 17px; width: 9px; border: 1px solid; border-radius: 8px; position: relative; }
 .scroll-link span::after { content: ""; position: absolute; background: currentColor; width: 1px; height: 5px; top: 3px; left: 3px; animation: scroll-cue 1.8s infinite; }
 @keyframes scroll-cue { 70%, 100% { transform: translateY(4px); opacity: .2; } }
-.model-note { text-align: center; }
 .motion-control { justify-self: end; border: 0; padding: 8px 0 8px 8px; color: inherit; background: transparent; white-space: nowrap; }
 .motion-control b { font-weight: 500; }
 .motion-control span { border-inline: 1px solid currentColor; height: 10px; width: 5px; }
@@ -178,8 +177,7 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
   .hero-data .hero-power { grid-column: 1; font-size: 2.6rem; grid-row: 2; }
   .hero-data .model-id { grid-column: 1; margin-bottom: 0; }
   .hero-data .model-switch { grid-column: 2; grid-row: 2 / 4; }
-  .hero-footer { position: relative; grid-row: 4; left: auto; right: auto; margin-inline: var(--gutter); gap: 4px; grid-template-columns: 1fr auto; }
-  .hero-footer .model-note { text-align: left; }
+  .hero-footer { position: relative; grid-row: 4; left: auto; right: auto; margin-inline: var(--gutter); grid-template-columns: 1fr; }
   .hero-footer .scroll-link { display: none; }
   .cards, .specs-grid, .enquiry-grid { grid-template-columns: 1fr; }
   .inside { height: 160svh; }
