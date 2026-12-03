@@ -205,10 +205,10 @@ function updateFrame(now) {
     const drift = paused || hasRotated ? 0 : Math.sin(motionTime / 2550) * .19;
     const narrow = heroCanvas.clientWidth < 530;
     heroStudio.render({
-      yaw: -.57 + drift + smooth(scrollProgress) * 1.15 + offsetYaw,
-      pitch: .09 + scrollProgress * .20 + offsetPitch,
-      roll: -.09 + scrollProgress * .15,
-      lift: (paused ? 0 : Math.sin(motionTime / 1200) * .075) - scrollProgress * .34,
+      yaw: -.43 + drift + smooth(scrollProgress) * 1.13 + offsetYaw,
+      pitch: .025 + scrollProgress * .20 + offsetPitch,
+      roll: -.035 + scrollProgress * .14,
+      lift: (paused ? 0 : Math.sin(motionTime / 1200) * .05) - scrollProgress * .33,
       zoom: (narrow ? Math.min(1.22, heroCanvas.clientWidth / 260) : 1.06) + scrollProgress * .17
     });
   }
@@ -227,11 +227,11 @@ function updateFrame(now) {
     const smallStage = insideCanvas.clientWidth < 570;
     const fit = Math.min(.58, .65 * insideCanvas.clientWidth / insideCanvas.clientHeight);
     insideStudio.render({
-      yaw: mix(-.57, -.95, spread),
-      pitch: mix(.035, .17, spread),
-      roll: mix(-.09, .11, spread),
+      yaw: mix(-.43, -.95, spread),
+      pitch: mix(.025, .17, spread),
+      roll: mix(-.035, .11, spread),
       lift: .035 + spread * .1,
-      zoom: mix(smallStage ? 1.00 : 1.04, smallStage ? fit : .70, spread),
+      zoom: mix(smallStage ? 1.00 : 1.04, smallStage ? fit : .65, spread),
       spread
     });
   }
