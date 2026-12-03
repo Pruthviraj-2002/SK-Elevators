@@ -124,24 +124,30 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
 .spec-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .spec-links a:first-child { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; font-size: .9rem; }
 .contact { background: var(--dark); color: var(--paper); padding-block: clamp(64px,8vw,112px); }
-.contact-grid { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1fr); align-items: center; gap: clamp(32px,7vw,96px); }
+.contact-grid { display: grid; grid-template-columns: minmax(0,.88fr) minmax(0,1fr); align-items: center; gap: clamp(32px,7vw,96px); }
 .contact-location { margin: 0 0 16px; color: #e4a38d; font-size: .875rem; font-weight: 600; }
 .contact-heading h2 { font-size: clamp(3.25rem,6.5vw,6rem); line-height: .94; letter-spacing: -.055em; }
 .contact-heading h2 em { color: #e4a38d; font-style: normal; }
 .contact-intro { margin: 20px 0 0; max-width: 30ch; color: #d1c5b9; }
-.contact-links { display: grid; gap: 12px; }
+.contact-links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-block-start: 32px; }
 .contact-channel {
-  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 16px;
-  min-height: 96px; padding: 20px 24px; border: 1px solid #f2eee528; background: #272b28;
-  transition: background-color .16s ease, border-color .16s ease;
+  display: inline-flex; align-items: center;
+  min-height: 48px; padding: 8px 16px; border: 1px solid #f2eee528; background: #272b28;
+  transition: background-color .16s ease, border-color .16s ease, transform .2s ease;
 }
 .contact-channel:hover { background: #313531; border-color: #f2eee554; }
+.motion-enabled .contact-channel:hover { transform: translateY(-2px); }
 .contact-channel:focus-visible { outline-color: #e4a38d; outline-offset: 4px; }
-.contact-channel-name { font-size: 1.125rem; font-weight: 600; }
+.contact-channel-name { font-size: .9375rem; font-weight: 600; }
 .contact-channel-detail { color: #e6dccd; font-size: .9375rem; text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
 .contact-whatsapp { background: var(--paper); color: var(--ink); box-shadow: inset 4px 0 var(--accent); }
-.contact-whatsapp .contact-channel-detail { color: #713b30; }
 .contact-whatsapp:hover { background: #fff7ec; border-color: #fff7ec; }
+.contact-stage {
+  position: relative; min-width: 0; height: clamp(300px,35vw,480px); color: var(--ink);
+  background: radial-gradient(ellipse at 50% 36%, #fffaf0, #e6d8c8 80%);
+}
+.contact-stage canvas { height: calc(100% - 28px); }
+.contact-motion { position: absolute; right: 16px; bottom: 8px; font-size: .8rem; }
 .footer { min-height: 80px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: .86rem; }
 .motion-enabled .reveal { opacity: 0; transform: translateY(32px); transition: opacity .65s, transform .75s cubic-bezier(.16,.8,.32,1); }
 .motion-enabled .reveal.visible { opacity: 1; transform: translateY(0); }
@@ -187,6 +193,7 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
   .hero-footer { position: relative; grid-row: 4; left: auto; right: auto; margin-inline: var(--gutter); grid-template-columns: 1fr; }
   .hero-footer .scroll-link { display: none; }
   .cards, .specs-grid, .contact-grid { grid-template-columns: 1fr; }
+  .contact-stage { height: clamp(280px,70vw,410px); }
   .inside { height: 160svh; }
   .inside-sticky { height: max(640px,100svh); }
   .inside-inner { height: 100%; flex-direction: column; align-items: flex-start; justify-content: space-between; padding-top: 25px; padding-bottom: 60px; }
@@ -199,11 +206,6 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
   .part-info > p:not(.kicker) { max-width: none; margin-top: 4px; }
   .inside-footer { bottom: 13px; }
 }
-@media (max-width: 420px) {
-  .contact-channel { grid-template-columns: 1fr; align-content: center; gap: 4px; min-height: 88px; padding: 16px 20px; }
-}
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
-  .inside { height: auto; }
-  .inside-sticky { position: relative; }
+  html:not(.motion-enabled), html:not(.motion-enabled) *, html:not(.motion-enabled) *::before, html:not(.motion-enabled) *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }

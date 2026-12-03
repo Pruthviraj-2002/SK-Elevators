@@ -7,7 +7,7 @@ const displayFields = [...document.querySelectorAll("[data-model-value]")];
 const menu = document.querySelector(".menu-button");
 const nav = document.querySelector("#nav");
 let selected = models["3.7"];
-let heroStudio, insideStudio;
+let heroStudio, insideStudio, contactStudio;
 
 function selectPower(power) {
   selected = models[power];
@@ -44,7 +44,8 @@ document.addEventListener("keydown", event => {
 document.querySelector("#year").textContent = new Date().getFullYear();
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const motionButton = document.querySelector("#motion-control");
+const motionButtons = [...document.querySelectorAll(".motion-control")];
+const contactMotion = document.querySelector(".contact-motion");
 const revealObserver = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
@@ -58,6 +59,7 @@ const hero = document.querySelector(".hero");
 const inside = document.querySelector(".inside");
 const sticky = document.querySelector(".inside-sticky");
 const heroCanvas = document.querySelector("#hero-model");
+const contactCanvas = document.querySelector("#contact-model");
 const insideCanvas = document.querySelector("#inside-model");
 const partButtons = [...document.querySelectorAll("[data-part]")];
 const partTitle = document.querySelector("#part-title");
@@ -66,6 +68,7 @@ const progressBar = document.querySelector(".progress i");
 let paused = reduced.matches;
 let heroVisible = true;
 let insideVisible = false;
+let contactVisible = false;
 let manualPart = null;
 let lastPart = -1;
 let spread = 0;
@@ -92,15 +95,19 @@ const parts = [
 function updateMotion() {
   document.documentElement.classList.toggle("motion-paused", paused);
   document.documentElement.classList.toggle("motion-enabled", !paused);
-  motionButton.setAttribute("aria-pressed", String(paused));
-  motionButton.querySelector("b").textContent = paused ? "Resume motion" : "Pause motion";
+  for (const button of motionButtons) {
+    button.setAttribute("aria-pressed", String(paused));
+    button.querySelector("b").textContent = paused ? "Resume motion" : "Pause motion";
+  }
   lastTime = 0;
   queueFrame();
 }
-motionButton.addEventListener("click", () => {
-  paused = !paused;
-  updateMotion();
-});
+for (const button of motionButtons) {
+  button.addEventListener("click", () => {
+    paused = !paused;
+    updateMotion();
+  });
+}
 reduced.addEventListener("change", event => {
   paused = event.matches;
   updateMotion();
@@ -209,19 +216,31 @@ function updateFrame(now) {
       spread
     });
   }
-  if (!paused && ((heroVisible && heroStudio) || (insideVisible && insideStudio && spread !== target))) queueFrame();
+  if (contactVisible && contactStudio) {
+    const sweep = paused ? 0 : motionTime / 1900;
+    contactStudio.render({
+      yaw: -.37 + Math.sin(sweep) * .38,
+      pitch: .095,
+      roll: -.045,
+      lift: Math.sin(sweep) * .045,
+      zoom: Math.min(1.13, contactCanvas.clientWidth / 230)
+    });
+  }
+  if (!paused && ((heroVisible && heroStudio) || (contactVisible && contactStudio) || (insideVisible && insideStudio && spread !== target))) queueFrame();
 }
 
 const visibility = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (entry.target === hero) heroVisible = entry.isIntersecting;
     if (entry.target === inside) insideVisible = entry.isIntersecting;
+    if (entry.target === contactCanvas) contactVisible = entry.isIntersecting;
   }
-  if (!heroVisible && !insideVisible) lastTime = 0;
+  if (!heroVisible && !insideVisible && !contactVisible) lastTime = 0;
   queueFrame();
 });
 visibility.observe(hero);
 visibility.observe(inside);
+visibility.observe(contactCanvas);
 window.addEventListener("scroll", queueFrame, { passive: true });
 updateMotion();
 
@@ -229,8 +248,11 @@ function setPoster(canvas, show) {
   const stage = canvas.closest(".stage");
   stage.classList.remove("is-loading");
   stage.classList.toggle("has-poster", show);
-  stage.querySelector(".render-message").hidden = !show;
-  if (canvas === heroCanvas) {
+  const message = stage.querySelector(".render-message");
+  if (message) message.hidden = !show;
+  if (canvas === contactCanvas) {
+    contactMotion.hidden = show;
+  } else if (canvas === heroCanvas) {
     canvas.tabIndex = show ? -1 : 0;
   } else {
     for (const button of partButtons) button.disabled = show;
@@ -250,12 +272,13 @@ try {
     Promise.all(["front", "side", "rear", "vents"].map(loadPhoto))
   ]);
   const photos = prepareDrivePhotos(Object.fromEntries(images));
-  for (const canvas of [heroCanvas, insideCanvas]) {
+  function connectStudio(canvas) {
     try {
       const explorer = canvas === insideCanvas;
       const studio = createStudio(canvas, photos, { explorer });
       function setActive(active) {
-        if (explorer) insideStudio = active ? studio : null;
+        if (canvas === contactCanvas) contactStudio = active ? studio : null;
+        else if (explorer) insideStudio = active ? studio : null;
         else heroStudio = active ? studio : null;
         setPoster(canvas, !active);
         queueFrame();
@@ -276,8 +299,17 @@ try {
       setPoster(canvas, true);
     }
   }
+  connectStudio(heroCanvas);
+  connectStudio(insideCanvas);
+  const contactLoader = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    contactLoader.disconnect();
+    connectStudio(contactCanvas);
+  });
+  contactLoader.observe(contactCanvas);
 } catch (error) {
   console.warn("3D photos unavailable", error);
   setPoster(heroCanvas, true);
   setPoster(insideCanvas, true);
+  setPoster(contactCanvas, true);
 }
