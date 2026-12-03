@@ -138,8 +138,6 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
 .contact-heading h2 { font-size: clamp(3.25rem,6.5vw,6rem); line-height: .94; letter-spacing: -.055em; }
 .contact-heading h2 em { color: #e4a38d; font-style: normal; }
 .contact-intro { margin: 20px 0 0; max-width: 30ch; color: #d1c5b9; }
-.contact-address { margin: 20px 0 0; color: #d1c5b9; font-style: normal; }
-.contact-address strong { display: block; margin-bottom: 4px; color: var(--paper); }
 .contact-links { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-block-start: 32px; }
 .contact-channel {
   display: inline-flex; align-items: center;
