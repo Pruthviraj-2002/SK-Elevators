@@ -46,6 +46,7 @@
           <p class="kicker">MOTOR RATING</p>
           <div class="hero-power"><span data-model-value="power">3.7</span><small> kW</small></div>
           <p class="model-id" data-model-value="id">MD380L-T3.7GB</p>
+          <p class="hero-price" data-model-value="price" aria-live="polite">₹15,200</p>
           <div class="model-switch" role="group" aria-label="Motor rating">
             <button type="button" data-select="3.7" aria-pressed="true">3.7 kW</button>
             <button type="button" data-select="5.5" aria-pressed="false">5.5 kW</button>
@@ -54,7 +55,6 @@
       </div>
       <div class="hero-footer">
         <a class="scroll-link" href="#models"><span aria-hidden="true"></span> Scroll to explore</a>
-        <button class="motion-control" id="motion-control" type="button" aria-pressed="false"><span aria-hidden="true"></span><b>Pause motion</b></button>
       </div>
     </section>
 
@@ -69,12 +69,18 @@
           <article class="card reveal">
             <div class="card-heading"><span>MD380L-T3.7GB</span><span>9 A OUTPUT</span></div>
             <div class="card-visual"><img src="./studio/front.webp" alt="" loading="lazy"><span aria-hidden="true">3.7</span></div>
-            <div class="card-bottom"><h3>3.7 <small>kW</small></h3><a class="button outline" data-select="3.7" href="#specs">View specifications</a></div>
+            <div class="card-bottom">
+              <div><h3>3.7 <small>kW</small></h3><p class="card-price">₹15,200</p></div>
+              <a class="button outline" data-select="3.7" href="#specs">View specifications</a>
+            </div>
           </article>
           <article class="card reveal">
             <div class="card-heading"><span>MD380L-T5.5GB</span><span>13 A OUTPUT</span></div>
             <div class="card-visual"><img src="./studio/front.webp" alt="" loading="lazy"><span aria-hidden="true">5.5</span></div>
-            <div class="card-bottom"><h3>5.5 <small>kW</small></h3><a class="button outline" data-select="5.5" href="#specs">View specifications</a></div>
+            <div class="card-bottom">
+              <div><h3>5.5 <small>kW</small></h3><p class="card-price">₹22,000</p></div>
+              <a class="button outline" data-select="5.5" href="#specs">View specifications</a>
+            </div>
           </article>
         </div>
       </div>
@@ -159,7 +165,6 @@
         </div>
         <div class="contact-stage stage is-loading">
           <canvas id="contact-model" role="img" aria-label="Studio view of the Inovance MD380L drive"></canvas>
-          <button class="motion-control contact-motion" type="button" aria-pressed="false" hidden><span aria-hidden="true"></span><b>Pause motion</b></button>
         </div>
       </div>
     </section>

@@ -1,6 +1,6 @@
 ﻿const models = {
-  "3.7": { power: "3.7", id: "MD380L-T3.7GB", rating: "3.7 kW / 5 hp", input: "10.5 A", output: "9 A", capacity: "5.9 kVA" },
-  "5.5": { power: "5.5", id: "MD380L-T5.5GB", rating: "5.5 kW / 7.5 hp", input: "14.6 A", output: "13 A", capacity: "8.9 kVA" }
+  "3.7": { power: "3.7", price: "₹15,200", id: "MD380L-T3.7GB", rating: "3.7 kW / 5 hp", input: "10.5 A", output: "9 A", capacity: "5.9 kVA" },
+  "5.5": { power: "5.5", price: "₹22,000", id: "MD380L-T5.5GB", rating: "5.5 kW / 7.5 hp", input: "14.6 A", output: "13 A", capacity: "8.9 kVA" }
 };
 const selectors = [...document.querySelectorAll("[data-select]")];
 const displayFields = [...document.querySelectorAll("[data-model-value]")];
@@ -44,8 +44,6 @@ document.addEventListener("keydown", event => {
 document.querySelector("#year").textContent = new Date().getFullYear();
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const motionButtons = [...document.querySelectorAll(".motion-control")];
-const contactMotion = document.querySelector(".contact-motion");
 const revealObserver = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
@@ -95,18 +93,8 @@ const parts = [
 function updateMotion() {
   document.documentElement.classList.toggle("motion-paused", paused);
   document.documentElement.classList.toggle("motion-enabled", !paused);
-  for (const button of motionButtons) {
-    button.setAttribute("aria-pressed", String(paused));
-    button.querySelector("b").textContent = paused ? "Resume motion" : "Pause motion";
-  }
   lastTime = 0;
   queueFrame();
-}
-for (const button of motionButtons) {
-  button.addEventListener("click", () => {
-    paused = !paused;
-    updateMotion();
-  });
 }
 reduced.addEventListener("change", event => {
   paused = event.matches;
@@ -250,11 +238,9 @@ function setPoster(canvas, show) {
   stage.classList.toggle("has-poster", show);
   const message = stage.querySelector(".render-message");
   if (message) message.hidden = !show;
-  if (canvas === contactCanvas) {
-    contactMotion.hidden = show;
-  } else if (canvas === heroCanvas) {
+  if (canvas === heroCanvas) {
     canvas.tabIndex = show ? -1 : 0;
-  } else {
+  } else if (canvas === insideCanvas) {
     for (const button of partButtons) button.disabled = show;
   }
 }
