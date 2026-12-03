@@ -4,9 +4,6 @@
 };
 const selectors = [...document.querySelectorAll("[data-select]")];
 const displayFields = [...document.querySelectorAll("[data-model-value]")];
-const quotePower = document.querySelector("#quote-power");
-const form = document.querySelector("#quote-form");
-const quoteStatus = document.querySelector("#quote-status");
 const menu = document.querySelector(".menu-button");
 const nav = document.querySelector("#nav");
 let selected = models["3.7"];
@@ -18,12 +15,9 @@ function selectPower(power) {
   for (const button of selectors) {
     if (button instanceof HTMLButtonElement) button.setAttribute("aria-pressed", String(button.dataset.select === power));
   }
-  quotePower.value = power;
-  quoteStatus.textContent = "";
   queueFrame();
 }
 for (const selector of selectors) selector.addEventListener("click", () => selectPower(selector.dataset.select));
-quotePower.addEventListener("change", () => selectPower(quotePower.value));
 
 function closeMenu() {
   menu.setAttribute("aria-expanded", "false");
@@ -47,26 +41,6 @@ document.addEventListener("keydown", event => {
   }
 });
 
-form.addEventListener("submit", event => {
-  event.preventDefault();
-  const fields = new FormData(form);
-  const model = models[fields.get("power")];
-  const details = fields.get("details").trim();
-  const text = [
-    "Quote request for SK Elevators",
-    "Product: Inovance " + model.id,
-    "Motor rating: " + model.rating,
-    "Quantity: " + fields.get("quantity"),
-    ...(details ? ["", "Project details:", details] : [])
-  ].join("\n");
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-  const download = document.createElement("a");
-  download.href = url;
-  download.download = "SK-Elevators-" + model.id + "-quote-request.txt";
-  download.click();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
-  quoteStatus.textContent = "Quote request prepared for " + model.id + ".";
-});
 document.querySelector("#year").textContent = new Date().getFullYear();
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
