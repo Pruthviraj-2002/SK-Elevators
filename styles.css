@@ -156,7 +156,10 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
 .contact-stage {
   position: relative; min-width: 0; height: clamp(300px,35vw,480px); color: var(--paper);
 }
-.footer { min-height: 80px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: .86rem; }
+.footer { min-height: 80px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-block: 20px; font-size: .86rem; }
+.footer-company { display: grid; min-width: 0; gap: 8px; }
+.footer-address { color: var(--muted); font-style: normal; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .footer-company { flex-basis: 100%; } }
 .motion-enabled .reveal { opacity: 0; transform: translateY(32px); transition: opacity .65s, transform .75s cubic-bezier(.16,.8,.32,1); }
 .motion-enabled .reveal.visible { opacity: 1; transform: translateY(0); }
 .motion-enabled .card:first-child:not(.visible) { transform: translateY(30px) rotate(-5deg); }
