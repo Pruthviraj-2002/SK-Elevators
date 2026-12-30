@@ -1,15 +1,20 @@
 ﻿const models = {
-  "3.7": { power: "3.7", price: "₹15,500", id: "MD380L-T3.7GB", rating: "3.7 kW / 5 hp", input: "10.5 A", output: "9 A", capacity: "5.9 kVA" },
-  "5.5": { power: "5.5", price: "₹22,500", id: "MD380L-T5.5GB", rating: "5.5 kW / 7.5 hp", input: "14.6 A", output: "13 A", capacity: "8.9 kVA" }
+  "3.7": { power: "3.7", price: "₹15,500", id: "MD380L-T3.7GB", rating: "3.7 kW / 5 hp", input: "10.5 A", output: "9 A", capacity: "5.9 kVA", image: "./drive-37.webp", imageAlt: "Inovance MD380L 3.7 kW elevator drive" },
+  "5.5": { power: "5.5", price: "₹22,500", id: "MD380L-T5.5GB", rating: "5.5 kW / 7.5 hp", input: "14.6 A", output: "13 A", capacity: "8.9 kVA", image: "./drive-55.webp", imageAlt: "Inovance MD380L 5.5 kW elevator drive" }
 };
 const selectors = [...document.querySelectorAll("[data-select]")];
 const displayFields = [...document.querySelectorAll("[data-model-value]")];
+const modelImages = [...document.querySelectorAll("[data-model-image]")];
 let selected = models["3.7"];
 let heroStudio, insideStudio, contactStudio;
 
 function selectPower(power) {
   selected = models[power];
   for (const field of displayFields) field.textContent = selected[field.dataset.modelValue];
+  for (const image of modelImages) {
+    image.src = selected.image;
+    image.alt = selected.imageAlt;
+  }
   for (const button of selectors) {
     if (button instanceof HTMLButtonElement) button.setAttribute("aria-pressed", String(button.dataset.select === power));
   }

@@ -127,6 +127,23 @@ h1 em, h2 em { font-weight: inherit; color: var(--accent); }
 .progress i { display: block; background: var(--accent); width: 100%; height: 100%; transform-origin: left; transform: scaleX(0); }
 .specs-grid { display: grid; grid-template-columns: .85fr 1fr; gap: clamp(35px,7vw,110px); align-items: start; }
 .specs .model-switch { margin-top: 25px; }
+.spec-model-preview {
+  position: relative; display: grid; grid-template-rows: 1fr auto; justify-items: center; min-height: 260px; overflow: hidden;
+  margin: 22px 0 0; isolation: isolate;
+}
+.spec-model-preview::before {
+  content: ""; position: absolute; z-index: -1; inset: 8% 5% 15%; pointer-events: none;
+  background: radial-gradient(ellipse at center,#97433417,transparent 68%);
+}
+.spec-model-preview::after {
+  content: ""; position: absolute; z-index: -1; left: 18%; right: 18%; bottom: 42px; height: 1px;
+  background: linear-gradient(90deg,transparent,#97433445,transparent);
+}
+.spec-model-preview img { display: block; width: 100%; height: clamp(190px,20vw,255px); object-fit: contain; filter: drop-shadow(0 14px 12px #2223); }
+.spec-model-preview figcaption {
+  display: flex; justify-content: space-between; gap: 12px; width: 100%; padding-top: 10px;
+  border-top: 1px solid var(--line); color: var(--muted); font: .7rem var(--mono);
+}
 .spec-sheet { border: 1px solid var(--line); background: #faf6ee; padding: clamp(20px,3.5vw,45px); }
 .spec-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
 .spec-top span { font: .8rem var(--mono); color: var(--accent); }
