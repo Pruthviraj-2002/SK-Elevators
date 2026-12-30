@@ -1,6 +1,6 @@
 ﻿const models = {
-  "3.7": { power: "3.7", price: "₹15,200", id: "MD380L-T3.7GB", rating: "3.7 kW / 5 hp", input: "10.5 A", output: "9 A", capacity: "5.9 kVA" },
-  "5.5": { power: "5.5", price: "₹22,000", id: "MD380L-T5.5GB", rating: "5.5 kW / 7.5 hp", input: "14.6 A", output: "13 A", capacity: "8.9 kVA" }
+  "3.7": { power: "3.7", price: "₹15,500", id: "MD380L-T3.7GB", rating: "3.7 kW / 5 hp", input: "10.5 A", output: "9 A", capacity: "5.9 kVA" },
+  "5.5": { power: "5.5", price: "₹22,500", id: "MD380L-T5.5GB", rating: "5.5 kW / 7.5 hp", input: "14.6 A", output: "13 A", capacity: "8.9 kVA" }
 };
 const selectors = [...document.querySelectorAll("[data-select]")];
 const displayFields = [...document.querySelectorAll("[data-model-value]")];
